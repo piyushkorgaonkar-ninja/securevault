@@ -87,6 +87,17 @@ To demonstrate how cryptographic algorithms and secure authentication mechanisms
 
 ---
 
+## Application Screenshots
+
+### Login Page
+![Login Page](templates/login.png)
+
+### Dashboard
+![Dashboard](templates/dashboard.png)
+
+### File Encryption
+![File Encryption](templates/encryption.png)
+
 **Project Type:** Cybersecurity / Data Protection
 
 **Status:** Academic Capstone Project
