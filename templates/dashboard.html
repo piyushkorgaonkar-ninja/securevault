@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — SecureVault{% endblock %}
+{% block content %}
+<div class="stats">
+  <div class="stat-box">
+    <div class="muted">Encrypted Files</div>
+    <div class="stat-val">{{ files|length }}</div>
+  </div>
+  <div class="stat-box">
+    <div class="muted">Total Protected Data</div>
+    <div class="stat-val">{{ (total_bytes / 1024)|round(1) }} KB</div>
+  </div>
+  <div class="stat-box">
+    <div class="muted">Cipher Suite</div>
+    <div class="stat-val" style="font-size:1.1rem;">AES-256-GCM</div>
+  </div>
+</div>
+
+<div class="card">
+  <h3>Encrypt &amp; Upload a File</h3>
+  <p class="muted">Key is derived via PBKDF2-HMAC-SHA256 (200,000 iterations). Your passphrase is never stored.</p>
+  <form method="post" action="{{ url_for('encrypt_file') }}" enctype="multipart/form-data" class="row-form" style="margin-top:12px;">
+    <input type="file" name="file" required>
+    <input type="password" name="passphrase" placeholder="Passphrase (min 6 chars)" minlength="6" required>
+    <button type="submit">Encrypt &amp; Store</button>
+  </form>
+</div>
+
+<div class="card">
+  <h3>Your Encrypted Vault</h3>
+  {% if files %}
+    <table>
+      <thead>
+        <tr>
+          <th>File Name</th>
+          <th>Stored Blob</th>
+          <th>Size</th>
+          <th>Uploaded (UTC)</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for f in files %}
+        <tr>
+          <td><strong>{{ f.original_name }}</strong></td>
+          <td class="muted"><code>{{ f.stored_name }}</code></td>
+          <td>{{ (f.size_bytes / 1024)|round(1) }} KB</td>
+          <td class="muted">{{ f.uploaded_at }}</td>
+          <td>
+            <div class="row-form">
+              <form method="post" action="{{ url_for('decrypt_file', file_id=f.id) }}" class="row-form">
+                <input type="password" name="passphrase" placeholder="Passphrase" required style="width:130px;">
+                <button type="submit">Decrypt</button>
+              </form>
+              <form method="post" action="{{ url_for('delete_file', file_id=f.id) }}" onsubmit="return confirm('Delete this encrypted file?');">
+                <button type="submit" class="btn-danger">Delete</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="muted">No files encrypted yet. Upload a file above to get started.</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h3>Recent Audit Logs</h3>
+  {% if logs %}
+    <table>
+      <thead>
+        <tr>
+          <th>Time (UTC)</th>
+          <th>Action</th>
+          <th>Status</th>
+          <th>Detail</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in logs %}
+        <tr>
+          <td class="muted">{{ log.created_at }}</td>
+          <td><code>{{ log.action }}</code></td>
+          <td>
+            <span class="badge {{ 'ok' if log.status == 'SUCCESS' else 'fail' }}">{{ log.status }}</span>
+          </td>
+          <td>{{ log.detail }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="muted">No activity recorded yet.</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h3>Passphrase &amp; Data Protection Tips</h3>
+  <ul class="muted" style="margin:8px 0 0 18px;">
+    <li>Use a unique passphrase of 12+ characters with mixed words, numbers, and symbols.</li>
+    <li>If a wrong passphrase is entered or the <code>.enc</code> file is modified, AES-GCM rejects decryption.</li>
+    <li>Store backups of critical unencrypted files safely—forgotten passphrases cannot be recovered.</li>
+  </ul>
+</div>
+{% endblock %}
